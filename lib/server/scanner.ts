@@ -12,11 +12,24 @@ import type {
   SectionRecord,
 } from './types'
 
-const sectionPattern = /^(\d+)\.\s*(.+)$/
-const lessonPattern = /^(\d+)\.\s*(.+)\.(mp4|mkv|webm|mov|m4v)$/i
+// Matches "01. Title", "01 Title", "01 - Title" and "01_Title".
+const numberedNamePattern = /^(\d+)(?:\s*[._-]\s*|\s+)(.+)$/
 const courseAttachmentPattern = /^(\d+)-(\d+)/
 const leadingNumberPattern = /^(\d+)(?:\.\s*|\s+|-|_)?(.+)?$/
 const imageExtensions = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif'])
+const videoExtensions = new Set(['.mp4', '.mkv', '.webm', '.mov', '.m4v'])
+
+// Videos in a numbered lesson folder ("01 Section/02 Lesson/04 - Title.mp4") are indexed
+// by folder number, then file number, so they stay unique within the section and sort
+// by folder.
+const nestedLessonIndexStride = 1000
+
+type LessonFile = {
+  absolutePath: string
+  fileNumber: number
+  lessonIndex: number
+  title: string
+}
 
 type CourseCandidate = {
   courseRoot: string
@@ -99,8 +112,45 @@ function uniqueSlug(baseSlug: string, rootPath: string) {
 
 function hasSectionFolders(directory: string) {
   return listVisibleEntries(directory).some(
-    (entry) => entry.isDirectory() && sectionPattern.test(entry.name),
+    (entry) => entry.isDirectory() && numberedNamePattern.test(entry.name),
   )
+}
+
+function lessonFilesIn(directory: string, indexFor: (fileNumber: number) => number) {
+  return listVisibleEntries(directory).flatMap((entry): LessonFile[] => {
+    if (!entry.isFile()) return []
+
+    const parsedName = path.parse(entry.name)
+    if (!videoExtensions.has(parsedName.ext.toLowerCase())) return []
+
+    const match = numberedNamePattern.exec(parsedName.name)
+    if (!match) return []
+
+    const fileNumber = Number(match[1])
+    return [
+      {
+        absolutePath: path.join(directory, entry.name),
+        fileNumber,
+        lessonIndex: indexFor(fileNumber),
+        title: match[2].trim(),
+      },
+    ]
+  })
+}
+
+function isLessonSidecarAttachment(absolutePath: string) {
+  const extension = path.extname(absolutePath).toLowerCase()
+  return !videoExtensions.has(extension) && extension !== '.vtt'
+}
+
+function lessonFileForSidecar(lessonFiles: LessonFile[], lessonFolder: string, sidecar: string) {
+  if (lessonFiles.length === 1) return lessonFiles[0]
+
+  const [firstSegment] = normalizeRelativePath(path.relative(lessonFolder, sidecar)).split('/')
+  const match = leadingNumberPattern.exec(firstSegment)
+  if (!match) return undefined
+
+  return lessonFiles.find((lessonFile) => lessonFile.fileNumber === Number(match[1]))
 }
 
 function discoverCourseCandidates(coursesDir: string): CourseCandidate[] {
@@ -265,6 +315,47 @@ function insertAttachment(
     ).changes
 }
 
+function upsertLesson(section: SectionRecord, lessonFile: LessonFile) {
+  const lessonStats = statSync(lessonFile.absolutePath)
+
+  return getDb()
+    .prepare(
+      `
+    INSERT INTO lessons (
+      course_id,
+      section_id,
+      lesson_index,
+      title,
+      relative_path,
+      size_bytes,
+      mtime_ms,
+      sort_order,
+      unavailable,
+      updated_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, CURRENT_TIMESTAMP)
+    ON CONFLICT(section_id, lesson_index) DO UPDATE SET
+      title = excluded.title,
+      relative_path = excluded.relative_path,
+      size_bytes = excluded.size_bytes,
+      mtime_ms = excluded.mtime_ms,
+      sort_order = excluded.sort_order,
+      unavailable = 0,
+      updated_at = CURRENT_TIMESTAMP
+  `,
+    )
+    .run(
+      section.course_id,
+      section.id,
+      lessonFile.lessonIndex,
+      lessonFile.title,
+      relativeToCoursesDir(lessonFile.absolutePath),
+      lessonStats.size,
+      Math.round(lessonStats.mtimeMs),
+      lessonFile.lessonIndex,
+    ).changes
+}
+
 export function scanCourseLibrary(): ScanSummary {
   const config = getServerConfig()
   const db = getDb()
@@ -338,7 +429,7 @@ export function scanCourseLibrary(): ScanSummary {
       for (const sectionEntry of listVisibleEntries(courseRoot)) {
         if (!sectionEntry.isDirectory() || sectionEntry.name === 'Attachments') continue
 
-        const sectionMatch = sectionPattern.exec(sectionEntry.name)
+        const sectionMatch = numberedNamePattern.exec(sectionEntry.name)
         if (!sectionMatch) continue
 
         const sectionRoot = path.join(courseRoot, sectionEntry.name)
@@ -363,56 +454,63 @@ export function scanCourseLibrary(): ScanSummary {
         const section = getSection(course.id, sectionIndex)
         summary.sectionsFound += 1
 
-        for (const lessonEntry of listVisibleEntries(sectionRoot)) {
-          if (!lessonEntry.isFile()) continue
-
-          const lessonMatch = lessonPattern.exec(lessonEntry.name)
-          if (!lessonMatch) continue
-
-          const lessonAbsolutePath = path.join(sectionRoot, lessonEntry.name)
-          const lessonStats = statSync(lessonAbsolutePath)
-          const lessonIndex = Number(lessonMatch[1])
-          const lessonTitle = lessonMatch[2].trim()
-          const lessonRelativePath = relativeToCoursesDir(lessonAbsolutePath)
-
-          summary.filesChanged += db
-            .prepare(
-              `
-            INSERT INTO lessons (
-              course_id,
-              section_id,
-              lesson_index,
-              title,
-              relative_path,
-              size_bytes,
-              mtime_ms,
-              sort_order,
-              unavailable,
-              updated_at
+        const lessonPathsByIndex = new Map<number, string>()
+        const addLesson = (lessonFile: LessonFile) => {
+          const existingPath = lessonPathsByIndex.get(lessonFile.lessonIndex)
+          if (existingPath) {
+            errors.push(
+              `Skipped lesson with duplicate number: ${lessonFile.absolutePath} (already used by ${existingPath})`,
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, CURRENT_TIMESTAMP)
-            ON CONFLICT(section_id, lesson_index) DO UPDATE SET
-              title = excluded.title,
-              relative_path = excluded.relative_path,
-              size_bytes = excluded.size_bytes,
-              mtime_ms = excluded.mtime_ms,
-              sort_order = excluded.sort_order,
-              unavailable = 0,
-              updated_at = CURRENT_TIMESTAMP
-          `,
-            )
-            .run(
-              course.id,
-              section.id,
-              lessonIndex,
-              lessonTitle,
-              lessonRelativePath,
-              lessonStats.size,
-              Math.round(lessonStats.mtimeMs),
-              lessonIndex,
-            ).changes
+            return false
+          }
 
+          lessonPathsByIndex.set(lessonFile.lessonIndex, lessonFile.absolutePath)
+          summary.filesChanged += upsertLesson(section, lessonFile)
           summary.lessonsFound += 1
+          return true
+        }
+
+        lessonFilesIn(sectionRoot, (fileNumber) => fileNumber).forEach(addLesson)
+
+        for (const lessonFolderEntry of listVisibleEntries(sectionRoot)) {
+          if (!lessonFolderEntry.isDirectory()) continue
+
+          const lessonFolderMatch = numberedNamePattern.exec(lessonFolderEntry.name)
+          if (!lessonFolderMatch) continue
+
+          const lessonFolder = path.join(sectionRoot, lessonFolderEntry.name)
+          const folderNumber = Number(lessonFolderMatch[1])
+          const lessonFiles = lessonFilesIn(
+            lessonFolder,
+            (fileNumber) => folderNumber * nestedLessonIndexStride + fileNumber,
+          )
+          if (!lessonFiles.length) continue
+
+          const addedLessonFiles = lessonFiles.filter(addLesson)
+
+          for (const attachmentAbsolutePath of collectAttachmentFiles(lessonFolder)) {
+            if (!isLessonSidecarAttachment(attachmentAbsolutePath)) continue
+
+            const lessonFile = lessonFileForSidecar(
+              addedLessonFiles,
+              lessonFolder,
+              attachmentAbsolutePath,
+            )
+
+            summary.filesChanged += insertAttachment(
+              course.id,
+              {
+                section,
+                lesson: lessonFile
+                  ? getLessonBySectionIndex(section.id, lessonFile.lessonIndex)
+                  : undefined,
+                attachmentIndex: lessonFile?.lessonIndex ?? null,
+              },
+              attachmentAbsolutePath,
+            )
+
+            summary.attachmentsFound += 1
+          }
         }
 
         const attachmentsRoot = path.join(sectionRoot, 'Attachments')

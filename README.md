@@ -84,6 +84,27 @@ Lesson videos use a numeric prefix and one of these extensions:
 
 Supported video extensions are `mp4`, `mkv`, `webm`, `mov`, and `m4v`.
 
+The number can be followed by `.`, a space, `-` or `_`, so `01. Title`, `01 Title` and `01 - Title` all work.
+
+### Lesson folders
+
+A section can also hold numbered lesson folders, one level deep. Each video inside becomes a lesson in that section, and the other files beside it become its attachments:
+
+```txt
+Instructor Name/
+  Course Folder Name/
+    01 Learn the features/
+      01 Installation and basic settings/
+        03 - Installation and basic settings.mp4
+      02 Key tools and shortcuts/
+        04 - Key tools and shortcuts.mp4
+        04 - Key tools and shortcuts.en.vtt
+        04 - Key tools and shortcuts - notes.md
+        04 - Key tools and shortcuts - brush.zip
+```
+
+Lessons are ordered by folder number, then file number. If a lesson folder holds more than one video, each attachment goes to the video with the same leading number.
+
 ## Captions
 
 Captions are matched beside the lesson video by filename:
