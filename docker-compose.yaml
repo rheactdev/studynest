@@ -8,7 +8,8 @@
 #   the site is still served on 443. Without it the proxy sends requests to port 80, where
 #   nothing listens. Start the domain with https:// so Coolify requests a certificate.
 # - Environment Variables: COURSES_PATH and DATA_PATH are the host folders for the courses and
-#   the SQLite database. They default to /data/studynest/courses and /data/studynest/data.
+#   the SQLite database. They default to /data/media/studynest/courses and
+#   /data/media/studynest/data.
 
 services:
   app:
@@ -26,10 +27,10 @@ services:
       - DATABASE_PATH=/app/data/course-player.sqlite
     volumes:
       - type: bind
-        source: ${COURSES_PATH:-/data/studynest/courses}
+        source: ${COURSES_PATH:-/data/media/studynest/courses}
         target: /app/courses
         is_directory: true
       - type: bind
-        source: ${DATA_PATH:-/data/studynest/data}
+        source: ${DATA_PATH:-/data/media/studynest/data}
         target: /app/data
         is_directory: true
