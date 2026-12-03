@@ -177,13 +177,23 @@ export function findLessonNotesPath(lessonRelativePath: string) {
   return notes[0] ? relativeToCoursesDir(path.join(directory, notes[0].name)) : null
 }
 
+// Notes exported from Class101 start with the lesson title, a line naming the course with an
+// "Open on Class101" link, and often a rule. The page already shows the title, so that header
+// is dropped. Anything after it, such as an attachments list, is kept.
+const class101HeaderPattern =
+  /^\s*(?:# [^\n]*\n\s*)?[^\n]*\[Open on Class101\]\([^\n]*(?:\n|$)\s*(?:-{3,}[ \t]*(?:\n|$))?/
+
+export function stripClass101Header(markdown: string) {
+  return markdown.replace(/\r\n?/g, '\n').replace(class101HeaderPattern, '').trim()
+}
+
 export function readLessonNotes(lessonRelativePath: string) {
   const notesPath = findLessonNotesPath(lessonRelativePath)
   const file = notesPath ? getExistingCourseFile(notesPath) : null
   if (!file || file.stats.size > maxLessonNotesBytes) return null
 
   try {
-    return readFileSync(file.absolutePath, 'utf8').trim() || null
+    return stripClass101Header(readFileSync(file.absolutePath, 'utf8')) || null
   } catch {
     return null
   }
