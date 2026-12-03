@@ -23,3 +23,16 @@ export function safeHref(url: string | undefined): string {
 export function sanitizeCssValue(value: string): string {
   return value.replace(/[{}<>;"'\\]/g, '')
 }
+
+// "1h 24m", "45m", "<1m" or "0m".
+export function formatDuration(seconds: number) {
+  if (seconds <= 0) return '0m'
+  if (seconds < 60) return '<1m'
+
+  const totalMinutes = Math.round(seconds / 60)
+  const hours = Math.floor(totalMinutes / 60)
+  const minutes = totalMinutes % 60
+
+  if (!hours) return `${minutes}m`
+  return minutes ? `${hours}h ${minutes}m` : `${hours}h`
+}

@@ -172,6 +172,20 @@ Progress is stored in SQLite. The browser sends the current playback position an
 
 Lessons are marked complete when playback reaches 90% or the video ends.
 
+## Stats
+
+The Stats page (`/stats`) shows:
+
+- Watch time for today, the last 7 days and all time
+- Your daily streak, counting days with at least a minute of watching
+- A chart of daily watch time by course, and an activity heatmap
+- Lessons completed per week
+- Watch time and completion for each course
+
+Watch time is the time a lesson is actually playing. Paused, buffering and seeking time don't count, and playback speed doesn't change it. The player sends it with its regular progress updates, and SQLite stores it per day and lesson in the `watch_time` table. Days follow your browser's time zone, even when the server runs in UTC.
+
+Watch time started being recorded with this feature, so earlier viewing isn't in the charts. Completed lessons come from existing progress, so they show up right away.
+
 ## Tags
 
 Course tags are editable from the course detail page. Existing tags can be selected, and new tags can be created directly in the UI. Tags are stored in SQLite in `courses.tags_json`, and the scanner preserves existing user-created tags when a course is rescanned.

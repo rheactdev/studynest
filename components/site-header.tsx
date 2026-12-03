@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { GitBranch, Menu, Moon, Sun, X } from 'lucide-react'
+import { ChartColumn, GitBranch, Menu, Moon, Sun, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { AppBreadcrumb } from './AppBreadcrumb'
 import { Button } from './ui/button'
@@ -62,6 +62,12 @@ export function SiteHeader({ logoSrc }: SiteHeaderProps) {
         </nav>
 
         <div className="flex items-center gap-1.5">
+          <Link href="/stats" className="cursor-pointer">
+            <Button size="sm" variant="outline" className="cursor-pointer">
+              <ChartColumn className="h-3.5 w-3.5" aria-hidden="true" />
+              Stats
+            </Button>
+          </Link>
           <Link href="/admin" className="cursor-pointer">
             <Button size="sm" className="cursor-pointer">
               Admin
