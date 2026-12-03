@@ -79,11 +79,12 @@ export function CourseSidebarAccordion({
           >
             <AccordionTrigger
               className={cn(
-                'gap-3 text-left text-sm text-foreground data-[state=open]:text-accent-foreground data-[state=open]:hover:bg-accent/85',
-                // The section holding the open lesson is pink, open or closed, like the lesson's
-                // own row.
-                isCurrentSection &&
-                  'bg-primary text-primary-foreground hover:bg-primary/85 [&[data-state=open]]:bg-primary data-[state=open]:text-primary-foreground data-[state=open]:hover:bg-primary/85',
+                'gap-3 text-left text-sm',
+                // Only the section holding the open lesson keeps the accent color, open or
+                // closed. The others keep the plain background even when open.
+                isCurrentSection
+                  ? 'bg-accent text-accent-foreground hover:bg-accent/85 data-[state=open]:hover:bg-accent/85'
+                  : 'text-foreground [&[data-state=open]]:bg-background data-[state=open]:hover:bg-muted',
               )}
             >
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">

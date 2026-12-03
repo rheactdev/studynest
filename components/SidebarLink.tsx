@@ -66,12 +66,12 @@ export const SidebarRowLink = ({
   const hasAttachments = attachments && attachments.length > 0
 
   // The row's lines use its text color at low opacity, so they read gray on dark rows and dark on
-  // the pink selected row.
+  // the accent-colored selected row.
   return (
     <li
       className={cn(
         'group relative flex items-stretch border-b border-current/20 last:border-b-0 transition-colors',
-        isSelected ? 'bg-primary text-primary-foreground' : 'hover:bg-muted',
+        isSelected ? 'bg-accent text-accent-foreground' : 'hover:bg-muted',
       )}
     >
       {/* Clickable area linking to the lesson page */}
@@ -89,7 +89,7 @@ export const SidebarRowLink = ({
         <div className="relative z-20 flex shrink-0 border-l border-current/20">
           <AttachmentPopover
             attachments={attachments}
-            className={isSelected ? 'text-primary-foreground' : 'text-accent'}
+            className={isSelected ? 'text-accent-foreground' : 'text-accent'}
           />
         </div>
       ) : null}

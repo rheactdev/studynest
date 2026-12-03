@@ -25,9 +25,9 @@ interface CourseSidebarProps {
 const tabPanelClassName =
   'mt-0 min-h-0 flex-1 overflow-y-auto overscroll-contain focus-visible:ring-inset focus-visible:ring-offset-0 data-[state=inactive]:hidden'
 
-// The active tab uses the secondary color.
+// The active tab uses the accent color, like the current section.
 const tabTriggerClassName =
-  'flex-1 gap-2 border-0 py-2 text-base normal-case tracking-normal focus-visible:ring-inset focus-visible:ring-offset-0 data-[state=active]:bg-secondary data-[state=active]:text-secondary-foreground data-[state=inactive]:hover:bg-muted'
+  'flex-1 gap-2 border-0 py-2 text-base normal-case tracking-normal focus-visible:ring-inset focus-visible:ring-offset-0 data-[state=active]:bg-accent data-[state=active]:text-accent-foreground data-[state=inactive]:hover:bg-muted'
 
 export default function CourseSidebar({
   sections,
