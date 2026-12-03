@@ -20,7 +20,7 @@ function fileNameKey(url: string) {
 
 export function LessonNotes({ markdown, fileUrls }: LessonNotesProps) {
   return (
-    <div className="lesson-notes mt-6">
+    <div className="lesson-notes">
       <Markdown
         components={{
           a: ({ href, children }) => (

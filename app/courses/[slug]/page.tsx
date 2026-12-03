@@ -133,6 +133,11 @@ export default async function CoursePage({ params, searchParams }: CoursePagePro
         selectedLesson={selectedLesson}
         completedLessonIds={completedLessonIds}
         attachments={attachments}
+        notes={
+          selectedLessonNotes ? (
+            <LessonNotes fileUrls={selectedLessonFileUrls} markdown={selectedLessonNotes} />
+          ) : null
+        }
       >
         <section className="container mx-auto">
           <section className="min-w-0">
@@ -171,10 +176,6 @@ export default async function CoursePage({ params, searchParams }: CoursePagePro
               <h2 className="mt-1 font-sans text-2xl font-semibold leading-tight tracking-normal sm:text-3xl">
                 {selectedLesson?.title || 'No lesson selected'}
               </h2>
-
-              {selectedLessonNotes ? (
-                <LessonNotes fileUrls={selectedLessonFileUrls} markdown={selectedLessonNotes} />
-              ) : null}
 
               {/* {selectedAttachments.length ? (
                 <div className="mt-4 flex flex-wrap gap-2">

@@ -227,6 +227,10 @@
       @apply mt-4;
     }
 
+    & > :first-child {
+      @apply mt-0;
+    }
+
     & h1,
     & h2,
     & h3,
