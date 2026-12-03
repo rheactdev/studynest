@@ -117,6 +117,17 @@ Captions are matched beside the lesson video by filename:
 
 If multiple sidecar `.vtt` files exist, English sidecars such as `.en.vtt` are preferred.
 
+## Lesson Notes
+
+A Markdown file beside a lesson video is shown under the lesson title:
+
+```txt
+01 - Welcome.mp4
+01 - Welcome - notes.md
+```
+
+When a folder holds several videos, a `.md` file belongs to the video whose name it starts with. Images and links in the notes that name a file in the lesson's folder load that file. `.md` files are never listed as attachments.
+
 ## Attachments
 
 Course-level attachments use a `section-lesson` prefix. For example:

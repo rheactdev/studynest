@@ -1,8 +1,17 @@
-import { createReadStream, readdirSync } from 'node:fs'
+import { createReadStream, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { Readable } from 'node:stream'
 import mime from 'mime'
-import { getExistingCourseFile, relativeToCoursesDir, resolveCourseRelativePath } from './paths'
+import {
+  getExistingCourseFile,
+  isIgnoredName,
+  relativeToCoursesDir,
+  resolveCourseRelativePath,
+} from './paths'
+
+export const videoExtensions = new Set(['.mp4', '.mkv', '.webm', '.mov', '.m4v'])
+
+const maxLessonNotesBytes = 512 * 1024
 
 export type StreamResult =
   | { status: 200 | 206; body: ReadableStream<Uint8Array>; headers: Headers }
@@ -134,6 +143,50 @@ export function findMatchingVttPath(relativePath: string) {
 export function serveMatchingVttFile(relativePath: string) {
   const vttPath = findMatchingVttPath(relativePath)
   return vttPath ? serveCourseFile(vttPath) : null
+}
+
+// A lesson's notes are a .md file beside its video. When the folder holds one video, every .md
+// there belongs to it; otherwise a .md belongs to the video whose name it starts with, so
+// "01 - Intro - notes.md" goes to "01 - Intro.mp4".
+export function findLessonNotesPath(lessonRelativePath: string) {
+  const parsedLesson = path.parse(lessonRelativePath)
+  const directory = resolveCourseRelativePath(parsedLesson.dir)
+  if (!directory) return null
+
+  const files = safeReadDirectory(directory).filter(
+    (entry) => entry.isFile() && !isIgnoredName(entry.name),
+  )
+  const videoNames = files
+    .filter((entry) => videoExtensions.has(path.extname(entry.name).toLowerCase()))
+    .map((entry) => path.parse(entry.name).name.toLowerCase())
+  const lessonName = parsedLesson.name.toLowerCase()
+
+  const notes = files
+    .filter((entry) => {
+      if (path.extname(entry.name).toLowerCase() !== '.md') return false
+      if (videoNames.length === 1) return true
+
+      const notesName = entry.name.toLowerCase()
+      const ownerName = videoNames
+        .filter((videoName) => notesName.startsWith(videoName))
+        .sort((a, b) => b.length - a.length)[0]
+      return ownerName === lessonName
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+
+  return notes[0] ? relativeToCoursesDir(path.join(directory, notes[0].name)) : null
+}
+
+export function readLessonNotes(lessonRelativePath: string) {
+  const notesPath = findLessonNotesPath(lessonRelativePath)
+  const file = notesPath ? getExistingCourseFile(notesPath) : null
+  if (!file || file.stats.size > maxLessonNotesBytes) return null
+
+  try {
+    return readFileSync(file.absolutePath, 'utf8').trim() || null
+  } catch {
+    return null
+  }
 }
 
 function safeReadDirectory(directory: string) {

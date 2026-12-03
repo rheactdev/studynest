@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { getServerConfig } from './config'
 import { getDb } from './db'
+import { videoExtensions } from './media'
 import { isIgnoredName, normalizeRelativePath, relativeToCoursesDir } from './paths'
 import { parseTagsJson, uniqueTags } from './tags'
 import type {
@@ -17,7 +18,6 @@ const numberedNamePattern = /^(\d+)(?:\s*[._-]\s*|\s+)(.+)$/
 const courseAttachmentPattern = /^(\d+)-(\d+)/
 const leadingNumberPattern = /^(\d+)(?:\.\s*|\s+|-|_)?(.+)?$/
 const imageExtensions = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif'])
-const videoExtensions = new Set(['.mp4', '.mkv', '.webm', '.mov', '.m4v'])
 
 // Videos in a numbered lesson folder ("01 Section/02 Lesson/04 - Title.mp4") are indexed
 // by folder number, then file number, so they stay unique within the section and sort
@@ -217,7 +217,8 @@ function collectAttachmentFiles(attachmentsRoot: string) {
       const absolutePath = path.join(directory, entry.name)
       if (entry.isDirectory()) {
         walk(absolutePath)
-      } else if (entry.isFile()) {
+      } else if (entry.isFile() && path.extname(entry.name).toLowerCase() !== '.md') {
+        // Markdown files are lesson notes, shown on the lesson page instead.
         files.push(absolutePath)
       }
     }

@@ -3,7 +3,7 @@ import Image from 'next/image'
 import { notFound } from 'next/navigation'
 import { FileDown, ImageIcon } from 'lucide-react'
 import { getDb } from '@/lib/server/db'
-import { findMatchingVttPath } from '@/lib/server/media'
+import { findMatchingVttPath, readLessonNotes } from '@/lib/server/media'
 import { serializeCourse, serializeProgress, serializeAttachment } from '@/lib/server/serialize'
 import type {
   AttachmentRecord,
@@ -13,6 +13,7 @@ import type {
   SectionRecord,
 } from '@/lib/server/types'
 import CourseSidebar from '@/components/CourseSidebar'
+import { LessonNotes } from '@/components/LessonNotes'
 import { LessonVideoPlayer } from '@/components/LessonVideoPlayer'
 
 export const runtime = 'nodejs'
@@ -59,7 +60,7 @@ function getAttachments(courseId: number) {
     .prepare(
       `
         SELECT * FROM attachments
-        WHERE course_id = ?
+        WHERE course_id = ? AND unavailable = 0
         ORDER BY attachment_index ASC, name COLLATE NOCASE ASC
       `,
     )
@@ -111,6 +112,13 @@ export default async function CoursePage({ params, searchParams }: CoursePagePro
   const hasSelectedLessonCaptions = selectedLesson
     ? Boolean(findMatchingVttPath(selectedLesson.relative_path))
     : false
+  const selectedLessonNotes = selectedLesson ? readLessonNotes(selectedLesson.relative_path) : null
+  const selectedLessonFileUrls = Object.fromEntries(
+    selectedAttachments.map((attachment) => [
+      attachment.name.normalize('NFC'),
+      `/media/attachments/${attachment.id}`,
+    ]),
+  )
   const selectedProgress = selectedLesson ? serializeProgress(getProgress(selectedLesson.id)) : null
   const completedLessonIds = getCompletedLessonIds(course.id)
 
@@ -163,6 +171,10 @@ export default async function CoursePage({ params, searchParams }: CoursePagePro
               <h2 className="mt-1 font-sans text-2xl font-semibold leading-tight tracking-normal sm:text-3xl">
                 {selectedLesson?.title || 'No lesson selected'}
               </h2>
+
+              {selectedLessonNotes ? (
+                <LessonNotes fileUrls={selectedLessonFileUrls} markdown={selectedLessonNotes} />
+              ) : null}
 
               {/* {selectedAttachments.length ? (
                 <div className="mt-4 flex flex-wrap gap-2">

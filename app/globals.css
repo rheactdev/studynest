@@ -219,6 +219,78 @@
   }
 }
 
+@layer components {
+  .lesson-notes {
+    @apply max-w-3xl pb-10 text-base leading-relaxed;
+
+    & > * + * {
+      @apply mt-4;
+    }
+
+    & h1,
+    & h2,
+    & h3,
+    & h4,
+    & h5,
+    & h6 {
+      @apply mt-8 font-sans text-xl font-semibold leading-snug;
+    }
+
+    & ul {
+      @apply list-disc pl-6;
+    }
+
+    & ol {
+      @apply list-decimal pl-6;
+    }
+
+    & li + li {
+      @apply mt-1;
+    }
+
+    & a {
+      @apply font-medium underline decoration-2 underline-offset-4;
+    }
+
+    & strong {
+      @apply font-semibold;
+    }
+
+    & code {
+      @apply bg-muted px-1 font-mono text-sm;
+    }
+
+    & pre {
+      @apply overflow-x-auto border-3 border-foreground bg-muted p-3;
+    }
+
+    & pre code {
+      @apply bg-transparent p-0;
+    }
+
+    & blockquote {
+      @apply border-l-3 border-foreground pl-4 text-muted-foreground;
+    }
+
+    & hr {
+      @apply border-t-3 border-foreground;
+    }
+
+    & img {
+      @apply max-w-full border-3 border-foreground;
+    }
+
+    & table {
+      @apply w-full border-collapse text-sm;
+    }
+
+    & th,
+    & td {
+      @apply border-3 border-foreground px-3 py-2 text-left;
+    }
+  }
+}
+
 ::selection {
   @apply bg-accent text-accent-foreground;
 }
