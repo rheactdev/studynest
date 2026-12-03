@@ -65,34 +65,32 @@ export const SidebarRowLink = ({
 }: LessonRowProps) => {
   const hasAttachments = attachments && attachments.length > 0
 
+  // The row's lines use its text color at low opacity, so they read gray on dark rows and dark on
+  // the pink selected row.
   return (
     <li
       className={cn(
-        'border-b-1 border-muted last:border-b-0 flex items-stretch hover:bg-secondary hover:text-secondary-foreground transition-colors relative group',
-        isSelected && 'bg-primary text-primary-foreground',
+        'group relative flex items-stretch border-b border-current/20 last:border-b-0 transition-colors',
+        isSelected ? 'bg-primary text-primary-foreground' : 'hover:bg-muted',
       )}
     >
       {/* Clickable area linking to the lesson page */}
       <Link href={href} className="flex flex-1 items-stretch min-w-0">
-        <div className="flex px-4 shrink-0 items-center justify-center border-r border-muted py-4">
+        <div className="flex px-4 shrink-0 items-center justify-center border-r border-current/20 py-4">
           <SidebarCheckbox isSelected={isSelected} isCompleted={isCompleted} />
         </div>
         <div className="flex min-w-0 flex-1 items-center px-4 py-4">
-          <span
-            className={cn(
-              'line-clamp-2 opacity-80 group-hover:opacity-80',
-              !isSelected && isCompleted && 'opacity-55',
-            )}
-          >
-            {title}
-          </span>
+          <span className="line-clamp-2">{title}</span>
         </div>
       </Link>
 
       {/* Attachment area rendered outside the row Link */}
       {hasAttachments ? (
-        <div className="flex px-4 shrink-0 items-center justify-center border-l border-muted py-4 relative z-20">
-          <AttachmentPopover attachments={attachments} />
+        <div className="relative z-20 flex shrink-0 border-l border-current/20">
+          <AttachmentPopover
+            attachments={attachments}
+            className={isSelected ? 'text-primary-foreground' : 'text-accent'}
+          />
         </div>
       ) : null}
     </li>

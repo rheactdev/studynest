@@ -14,12 +14,11 @@ export default function SidebarCheckbox({
       disabled
       checked={isCompleted}
       className={cn(
-        'hover:translate-x-0 hover:translate-y-0 shadow-none pointer-events-none outline-1 outline-muted',
-        isSelected
-          ? 'border-foreground bg-background'
-          : isCompleted
-            ? 'opacity-55 group-hover:opacity-100'
-            : '',
+        // An empty box takes the row's text color for its border. A checked box is filled green,
+        // with the border blended in except on the selected row, where it stays dark.
+        'pointer-events-none border-2 border-current bg-transparent shadow-none hover:translate-x-0 hover:translate-y-0',
+        'data-[state=checked]:bg-success data-[state=checked]:text-success-foreground',
+        !isSelected && 'data-[state=checked]:border-success',
       )}
     />
   )

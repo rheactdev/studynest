@@ -63,10 +63,12 @@ export function CourseSidebarAccordion({
     <Accordion
       type="multiple"
       defaultValue={defaultOpenSections}
-      className={cn(className, 'border-0')}
+      className={cn('border-0', className)}
     >
-      {sections.map((section) => {
+      {sections.map((section, sectionPosition) => {
         const sectionLessons = lessons.filter((lesson) => lesson.section_id === section.id)
+        // Chapters count from 1 in list order, whatever number the section folder starts at.
+        const chapterNumber = String(sectionPosition + 1).padStart(2, '0')
 
         return (
           <AccordionItem
@@ -74,12 +76,15 @@ export function CourseSidebarAccordion({
             value={`section-${section.id}`}
             className="border-r-0 border-l-0 first:border-t-0 last:border-b-0 shadow-none"
           >
-            <AccordionTrigger className="text-left text-sm text-accent-foreground">
-              <span>{section.title}</span>
+            <AccordionTrigger className="gap-3 text-left text-sm text-foreground data-[state=open]:text-accent-foreground data-[state=open]:hover:bg-accent/85">
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="text-xs tracking-widest opacity-60">Chapter {chapterNumber}</span>
+                <span className="text-[0.9375rem]">{section.title}</span>
+              </span>
             </AccordionTrigger>
 
-            <AccordionContent className="first:pt-0 px-0 m-0 last:pb-0">
-              <ul className="overflow-hidden rounded-md">
+            <AccordionContent className="p-0">
+              <ul>
                 {sectionLessons.map((lesson) => {
                   const href = `/courses/${courseSlug}?lesson=${lesson.id}`
                   const isSelected = selectedLessonId === lesson.id
