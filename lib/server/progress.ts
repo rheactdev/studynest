@@ -1,4 +1,6 @@
 import { getDb } from './db'
+import { isTimeZone, localDay } from './days'
+import { getTimeZone, rememberTimeZone } from './settings'
 import type { ProgressRecord, WatchedInterval } from './types'
 
 export type ProgressInput = {
@@ -7,7 +9,13 @@ export type ProgressInput = {
   watchedIntervalStart?: unknown
   watchedIntervalEnd?: unknown
   eventType?: unknown
+  // Seconds of playback since the last report, and the browser's time zone to date them.
+  playedSeconds?: unknown
+  timeZone?: unknown
 }
+
+// The player reports every few seconds, so anything larger is a bad value, not real playback.
+const maxPlayedSecondsPerReport = 600
 
 function toOptionalNumber(value: unknown) {
   if (value === undefined || value === null || value === '') return null
@@ -39,8 +47,12 @@ export function mergeWatchedIntervals(intervals: WatchedInterval[]) {
 
 export function saveLessonProgress(lessonId: number, input: ProgressInput) {
   const db = getDb()
-  const lesson = db.prepare('SELECT id FROM lessons WHERE id = ? AND unavailable = 0').get(lessonId)
+  const lesson = db
+    .prepare('SELECT id, course_id FROM lessons WHERE id = ? AND unavailable = 0')
+    .get(lessonId) as { id: number; course_id: number } | undefined
   if (!lesson) return null
+
+  recordWatchTime(lesson, input)
 
   const existing = db.prepare('SELECT * FROM progress WHERE lesson_id = ?').get(lessonId) as
     | ProgressRecord
@@ -99,4 +111,27 @@ export function saveLessonProgress(lessonId: number, input: ProgressInput) {
   )
 
   return db.prepare('SELECT * FROM progress WHERE lesson_id = ?').get(lessonId) as ProgressRecord
+}
+
+function recordWatchTime(lesson: { id: number; course_id: number }, input: ProgressInput) {
+  const playedSeconds = toOptionalNumber(input.playedSeconds)
+  if (!playedSeconds || playedSeconds > maxPlayedSecondsPerReport) return
+
+  let timeZone = getTimeZone()
+  if (isTimeZone(input.timeZone)) {
+    rememberTimeZone(input.timeZone)
+    timeZone = input.timeZone
+  }
+
+  getDb()
+    .prepare(
+      `
+      INSERT INTO watch_time (day, course_id, lesson_id, seconds, updated_at)
+      VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+      ON CONFLICT(day, lesson_id) DO UPDATE SET
+        seconds = seconds + excluded.seconds,
+        updated_at = CURRENT_TIMESTAMP
+    `,
+    )
+    .run(localDay(new Date(), timeZone), lesson.course_id, lesson.id, playedSeconds)
 }

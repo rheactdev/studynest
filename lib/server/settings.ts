@@ -1,6 +1,7 @@
 import { defaultLogoId, isLogoId, type LogoId } from '@/lib/logos'
 import { defaultThemeId, isThemeId, type ThemeId } from '@/lib/themes'
 import { getDb } from './db'
+import { isTimeZone, serverTimeZone } from './days'
 
 // The root layout reads settings on every page, so a failed read returns undefined and the
 // caller falls back to its default instead of breaking the page.
@@ -45,4 +46,15 @@ export function getLogo(): LogoId {
 
 export function setLogo(logo: LogoId) {
   writeSetting('logo', logo)
+}
+
+// The browser's time zone, sent with lesson progress, so stats count days as you live them even
+// when the server runs in UTC.
+export function getTimeZone() {
+  const value = readSetting('time_zone')
+  return isTimeZone(value) ? value : serverTimeZone()
+}
+
+export function rememberTimeZone(timeZone: string) {
+  if (readSetting('time_zone') !== timeZone) writeSetting('time_zone', timeZone)
 }

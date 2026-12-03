@@ -97,7 +97,21 @@ CREATE TABLE IF NOT EXISTS settings (
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Seconds of playback per local day and lesson. Rows outlive a removed course or lesson (the ids
+-- become NULL), so totals don't shrink after a rescan.
+CREATE TABLE IF NOT EXISTS watch_time (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  day TEXT NOT NULL,
+  course_id INTEGER REFERENCES courses(id) ON DELETE SET NULL,
+  lesson_id INTEGER REFERENCES lessons(id) ON DELETE SET NULL,
+  seconds REAL NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(day, lesson_id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_sections_course_id ON sections(course_id);
+CREATE INDEX IF NOT EXISTS idx_watch_time_day ON watch_time(day);
+CREATE INDEX IF NOT EXISTS idx_watch_time_course_id ON watch_time(course_id);
 CREATE INDEX IF NOT EXISTS idx_lessons_course_id ON lessons(course_id);
 CREATE INDEX IF NOT EXISTS idx_lessons_section_id ON lessons(section_id);
 CREATE INDEX IF NOT EXISTS idx_attachments_lesson_id ON attachments(lesson_id);

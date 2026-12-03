@@ -16,10 +16,15 @@ type ProgressPayload = {
   positionSeconds: number
   durationSeconds: number | null
   eventType: string
+  playedSeconds: number
+  timeZone: string
 }
 
 const SYNC_INTERVAL_MS = 5_000
 const RESUME_END_BUFFER_SECONDS = 10
+// timeupdate fires about four times a second while playing; a longer gap means a stall or a
+// sleeping computer, which isn't watching.
+const MAX_PLAYBACK_TICK_MS = 1_000
 
 export function LessonVideoPlayer({
   lessonId,
@@ -33,6 +38,9 @@ export function LessonVideoPlayer({
   const lastSyncMsRef = useRef(0)
   const lastSyncedPositionRef = useRef<number | null>(null)
   const syncProgressRef = useRef<(eventType: string, urgent?: boolean) => void>(() => {})
+  // Playback time not yet reported, for the stats page's watch time.
+  const playedMsRef = useRef(0)
+  const lastPlaybackTickRef = useRef<number | null>(null)
   const [syncState, setSyncState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
 
   function buildPayload(eventType: string): ProgressPayload | null {
@@ -44,6 +52,8 @@ export function LessonVideoPlayer({
       positionSeconds: Number.isFinite(video.currentTime) ? video.currentTime : 0,
       durationSeconds,
       eventType,
+      playedSeconds: playedMsRef.current / 1000,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     }
 
     return payload
@@ -70,6 +80,8 @@ export function LessonVideoPlayer({
     const body = JSON.stringify(payload)
     lastSyncMsRef.current = Date.now()
     lastSyncedPositionRef.current = payload.positionSeconds
+    const reportedPlayedMs = playedMsRef.current
+    playedMsRef.current = 0
 
     if (urgent && navigator.sendBeacon) {
       const sent = navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }))
@@ -91,7 +103,11 @@ export function LessonVideoPlayer({
         setSyncState('saved')
         if (body.progress?.completed) router.refresh()
       })
-      .catch(() => setSyncState('error'))
+      .catch(() => {
+        // Keep the playback time for the next report.
+        playedMsRef.current += reportedPlayedMs
+        setSyncState('error')
+      })
   }
 
   useEffect(() => {
@@ -116,7 +132,23 @@ export function LessonVideoPlayer({
     lastSyncedPositionRef.current = null
   }
 
+  function countPlayback() {
+    const video = videoRef.current
+    if (!video || video.paused || video.seeking) return
+
+    const now = performance.now()
+    if (lastPlaybackTickRef.current !== null) {
+      playedMsRef.current += Math.min(now - lastPlaybackTickRef.current, MAX_PLAYBACK_TICK_MS)
+    }
+    lastPlaybackTickRef.current = now
+  }
+
+  function stopPlaybackClock() {
+    lastPlaybackTickRef.current = null
+  }
+
   function handleTimeUpdate() {
+    countPlayback()
     if (Date.now() - lastSyncMsRef.current >= SYNC_INTERVAL_MS) {
       syncProgress('timeupdate')
     }
@@ -149,12 +181,23 @@ export function LessonVideoPlayer({
         ref={videoRef}
         className="h-full w-full bg-black"
         controls
-        onEnded={() => syncProgress('ended')}
+        onEnded={() => {
+          stopPlaybackClock()
+          syncProgress('ended')
+        }}
         onLoadedMetadata={handleLoadedMetadata}
-        onPause={() => syncProgress('pause', true)}
-        onPlay={() => syncProgress('play')}
+        onPause={() => {
+          stopPlaybackClock()
+          syncProgress('pause', true)
+        }}
+        onPlay={() => {
+          stopPlaybackClock()
+          syncProgress('play')
+        }}
         onSeeked={() => syncProgress('seeked', true)}
+        onSeeking={stopPlaybackClock}
         onTimeUpdate={handleTimeUpdate}
+        onWaiting={stopPlaybackClock}
         preload="metadata"
         src={src}
       >
