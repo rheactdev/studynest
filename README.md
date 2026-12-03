@@ -48,7 +48,7 @@ Defaults are shown above. You can put these in `.env.local`.
 
 ## Course Folder Shape
 
-Courses are discovered under an instructor folder:
+Courses go in an instructor folder, or directly in the courses folder:
 
 ```txt
 courses/
@@ -65,7 +65,26 @@ courses/
         01-01brush.abr
         01-01colorswatch.aco
         02-01character.psd
+  Another Course Folder Name/
+    00. Introduction/
+      01. Welcome.mp4
 ```
+
+A folder directly in the courses folder is read as a course when it has a numbered section with lessons in it, and as an instructor folder otherwise. The instructor folder's name is shown as the course's creator. A course outside an instructor folder has no creator unless its `metadata.json` names one.
+
+### Course metadata
+
+An optional `metadata.json` in a course folder overrides what the folder names say:
+
+```json
+{
+  "courseName": "Painting Basics",
+  "creator": "Instructor Name",
+  "tags": ["Painting"]
+}
+```
+
+A folder directly in the courses folder that has a `metadata.json` is always read as a course. A `metadata.json` also matters when an instructor's course folders are numbered, like `Instructor Name/01 Course Name/`. From the layout alone, the scanner reads that instructor folder as one course, with each numbered course as a section. A `metadata.json` in one of the course folders makes it read as an instructor folder.
 
 Section folders use a numeric prefix:
 

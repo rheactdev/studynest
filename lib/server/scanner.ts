@@ -34,6 +34,7 @@ type LessonFile = {
 type CourseCandidate = {
   courseRoot: string
   folderName: string
+  // Null for a course that sits directly in the courses folder, outside an instructor folder.
   instructorName: string | null
 }
 
@@ -153,24 +154,70 @@ function lessonFileForSidecar(lessonFiles: LessonFile[], lessonFolder: string, s
   return lessonFiles.find((lessonFile) => lessonFile.fileNumber === Number(match[1]))
 }
 
+function hasLessonVideos(directory: string) {
+  return lessonFilesIn(directory, (fileNumber) => fileNumber).length > 0
+}
+
+// A section holds lesson videos itself, or in numbered lesson folders one level down.
+function hasLessons(sectionRoot: string) {
+  return (
+    hasLessonVideos(sectionRoot) ||
+    listVisibleEntries(sectionRoot).some(
+      (entry) =>
+        entry.isDirectory() &&
+        numberedNamePattern.test(entry.name) &&
+        hasLessonVideos(path.join(sectionRoot, entry.name)),
+    )
+  )
+}
+
+// A folder directly in the courses folder is a course of its own when it has a metadata.json
+// or a numbered section with lessons in it. Otherwise it is an instructor folder of courses.
+//
+// The layout alone can't tell an instructor whose course folders are numbered
+// ("Instructor/01 Course/01 Section/01 Lesson.mp4") from a course with lesson folders
+// ("Course/01 Section/01 Lesson/01 Lesson.mp4"), so that reads as one course unless a
+// metadata.json in a course folder marks it as an instructor folder.
+function isCourseFolder(directory: string) {
+  if (existsSync(path.join(directory, 'metadata.json'))) return true
+
+  const folders = listVisibleEntries(directory).filter((entry) => entry.isDirectory())
+  if (folders.some((entry) => existsSync(path.join(directory, entry.name, 'metadata.json')))) {
+    return false
+  }
+
+  return folders.some(
+    (entry) => numberedNamePattern.test(entry.name) && hasLessons(path.join(directory, entry.name)),
+  )
+}
+
 function discoverCourseCandidates(coursesDir: string): CourseCandidate[] {
   const candidates: CourseCandidate[] = []
 
-  for (const instructorEntry of listVisibleEntries(coursesDir)) {
-    if (!instructorEntry.isDirectory()) continue
+  for (const folderEntry of listVisibleEntries(coursesDir)) {
+    if (!folderEntry.isDirectory()) continue
 
-    const instructorRoot = path.join(coursesDir, instructorEntry.name)
+    const folderRoot = path.join(coursesDir, folderEntry.name)
 
-    for (const courseEntry of listVisibleEntries(instructorRoot)) {
+    if (isCourseFolder(folderRoot)) {
+      candidates.push({
+        courseRoot: folderRoot,
+        folderName: folderEntry.name,
+        instructorName: null,
+      })
+      continue
+    }
+
+    for (const courseEntry of listVisibleEntries(folderRoot)) {
       if (!courseEntry.isDirectory()) continue
 
-      const courseRoot = path.join(instructorRoot, courseEntry.name)
+      const courseRoot = path.join(folderRoot, courseEntry.name)
       if (!hasSectionFolders(courseRoot)) continue
 
       candidates.push({
         courseRoot,
         folderName: courseEntry.name,
-        instructorName: instructorEntry.name,
+        instructorName: folderEntry.name,
       })
     }
   }
