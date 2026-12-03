@@ -178,6 +178,17 @@ Course tags are editable from the course detail page. Existing tags can be selec
 
 When deploying with Docker or Coolify, persist `/app/data` as a volume. Progress and course tags are both stored in the SQLite database there, so they survive container recreation.
 
+## Themes
+
+Pick the app's color theme under Admin → Theme. The choice is saved in SQLite and applies to every page.
+
+To add a [BoldKit theme](https://boldkit.dev/themes):
+
+1. In `app/globals.css`, copy the theme's `:root` variables into a `[data-theme='name']` block, and its `.dark` variables into a `.dark[data-theme='name'], .dark [data-theme='name']` block. See the Forest theme there.
+2. Add `{ id: 'name', name: 'Display Name' }` to `themes` in `lib/themes.ts`.
+
+The same tab picks the header logo. The logos are [Icons8](https://icons8.com) images in `public/logos/`, listed in `lib/logos.ts`.
+
 ## Scripts
 
 ```sh

@@ -1,5 +1,8 @@
 import type { Metadata } from 'next'
 import { Bebas_Neue, DM_Mono, Outfit } from 'next/font/google'
+import { connection } from 'next/server'
+import { getLogoById } from '@/lib/logos'
+import { getLogo, getTheme } from '@/lib/server/settings'
 import './globals.css'
 import { cn } from '@/lib/utils'
 import { SiteHeader } from '@/components/site-header'
@@ -27,14 +30,21 @@ export const metadata: Metadata = {
   description: 'A local-first course video player.',
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  // The theme and logo are saved settings, so render at request time instead of reading the
+  // database during the build.
+  await connection()
+  const theme = getTheme()
+  const logo = getLogoById(getLogo())
+
   return (
     <html
       lang="en"
+      data-theme={theme}
       className={cn(
         'dark h-full antialiased font-sans',
         bebasNeue.variable,
@@ -43,7 +53,7 @@ export default function RootLayout({
       )}
     >
       <body className="min-h-full flex flex-col">
-        <SiteHeader />
+        <SiteHeader logoSrc={logo.src} />
         <div className="flex-1">{children}</div>
         {/* <FooterMinimal
           links={[{ label: 'GitHub', href: '/' }]}

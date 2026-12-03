@@ -16,7 +16,11 @@ interface NavItem {
 
 const navItems: NavItem[] = []
 
-export function SiteHeader() {
+type SiteHeaderProps = {
+  logoSrc: string
+}
+
+export function SiteHeader({ logoSrc }: SiteHeaderProps) {
   const pathname = usePathname()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isDark, setIsDark] = useState(true)
@@ -39,15 +43,15 @@ export function SiteHeader() {
       </div>
       <div className="flex h-14 w-full items-center justify-between px-4 align-middle sm:px-6 lg:px-8">
         <Link
-          aria-label="BoldKit home"
+          aria-label="StudyNest home"
           href="/courses"
           className="group flex shrink-0 items-center gap-2 align-middle"
         >
           <Image
-            alt="BoldKit logo"
+            alt=""
             className="h-7 w-7 transition-transform duration-200 group-hover:rotate-[-6deg]"
             height={28}
-            src="/icons8-origami.svg"
+            src={logoSrc}
             width={28}
           />
           <span className="font-heading text-2xl leading-none tracking-wider">StudyNest</span>

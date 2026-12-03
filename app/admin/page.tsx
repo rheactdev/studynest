@@ -2,8 +2,11 @@ import { Tags } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { CourseTagSelector } from '@/components/CourseTagSelector'
 import { GlobalTagManager } from '@/components/GlobalTagManager'
+import { LogoSelector } from '@/components/LogoSelector'
+import { ThemeSelector } from '@/components/ThemeSelector'
 import { getDb } from '@/lib/server/db'
 import { serializeCourse } from '@/lib/server/serialize'
+import { getLogo, getTheme } from '@/lib/server/settings'
 import { parseTagsJson, uniqueTags, getGlobalTags } from '@/lib/server/tags'
 import type { CourseRecord } from '@/lib/server/types'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -49,6 +52,7 @@ export default function TagsPage() {
           <TabsList>
             <TabsTrigger value="tags">Tags</TabsTrigger>
             <TabsTrigger value="courses">Courses</TabsTrigger>
+            <TabsTrigger value="theme">Theme</TabsTrigger>
           </TabsList>
           <TabsContent value="tags">
             <GlobalTagManager initialTags={availableTags} />
@@ -86,6 +90,10 @@ export default function TagsPage() {
                 </Table>
               </CardContent>
             </Card>
+          </TabsContent>
+          <TabsContent value="theme">
+            <ThemeSelector initialTheme={getTheme()} />
+            <LogoSelector initialLogo={getLogo()} />
           </TabsContent>
         </Tabs>
       </div>
