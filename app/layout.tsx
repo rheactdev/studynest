@@ -25,9 +25,16 @@ const dmMono = DM_Mono({
   variable: '--font-dm-mono',
 })
 
-export const metadata: Metadata = {
-  title: 'StudyNest',
-  description: 'A local-first course video player.',
+// The favicon is the logo picked in admin, like the header.
+export async function generateMetadata(): Promise<Metadata> {
+  await connection()
+  const logo = getLogoById(getLogo())
+
+  return {
+    title: 'StudyNest',
+    description: 'A local-first course video player.',
+    icons: { icon: logo.src },
+  }
 }
 
 export default async function RootLayout({
