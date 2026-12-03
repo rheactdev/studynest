@@ -1,8 +1,21 @@
+# The production stack for Coolify's Docker Compose build pack. Nothing publishes a port.
+# SERVICE_URL_APP_3000 tells Coolify's proxy to send the app's domain to port 3000, where
+# Next.js listens.
+#
+# In Coolify:
+# - Domains: enter the app's domain with the container port, e.g.
+#   https://studynest.example.com:3000. The port only tells the proxy where to send requests;
+#   the site is still served on 443. Without it the proxy sends requests to port 80, where
+#   nothing listens. Start the domain with https:// so Coolify requests a certificate.
+# - Environment Variables: COURSES_PATH and DATA_PATH are the host folders for the courses and
+#   the SQLite database. They default to /data/studynest/courses and /data/studynest/data.
+
 services:
   app:
     build:
       context: .
       dockerfile: docker/Dockerfile
+    restart: unless-stopped
     environment:
       - SERVICE_URL_APP_3000
       - NODE_ENV=production
