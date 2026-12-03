@@ -13,10 +13,10 @@ services:
       - DATABASE_PATH=/app/data/course-player.sqlite
     volumes:
       - type: bind
-        source: /mnt/filestash-files/studynest/courses
+        source: ${COURSES_PATH:-/data/studynest/courses}
         target: /app/courses
         is_directory: true
       - type: bind
-        source: /mnt/filestash-files/studynest/data
+        source: ${DATA_PATH:-/data/studynest/data}
         target: /app/data
         is_directory: true
