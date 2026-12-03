@@ -37,7 +37,9 @@ export function CourseCard({ course }: CourseCardProps) {
         </CardContent>
         <CardHeader className="border-b-0 border-t-3 flex-1">
           <CardTitle>{course.creator || 'Unknown'}</CardTitle>
-          <CardDescription>{course.courseName}</CardDescription>
+          <CardDescription className="line-clamp-2" title={course.courseName}>
+            {course.courseName}
+          </CardDescription>
           {course.tags.length ? (
             <div className="mt-3 flex flex-wrap gap-2">
               {course.tags.map((tag) => (

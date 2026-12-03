@@ -180,15 +180,16 @@ export default async function StatsPage() {
               <TableBody>
                 {stats.courses.map((course) => (
                   <TableRow key={course.id}>
-                    <TableCell className="max-w-md">
+                    <TableCell className="max-w-xs">
                       <Link
-                        className="font-bold underline-offset-4 hover:underline"
+                        className="block truncate font-bold underline-offset-4 hover:underline"
                         href={`/courses/${course.slug}`}
+                        title={course.name}
                       >
                         {course.name}
                       </Link>
                       {course.creator ? (
-                        <p className="text-xs text-muted-foreground">{course.creator}</p>
+                        <p className="truncate text-xs text-muted-foreground">{course.creator}</p>
                       ) : null}
                     </TableCell>
                     <TableCell className="font-bold">

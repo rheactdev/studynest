@@ -70,7 +70,9 @@ export default function TagsPage() {
                   <TableBody>
                     {courses.map((course) => (
                       <TableRow key={course.id}>
-                        <TableCell>{course.courseName}</TableCell>
+                        <TableCell className="max-w-md truncate" title={course.courseName}>
+                          {course.courseName}
+                        </TableCell>
                         <TableCell>
                           <CourseTagSelector
                             availableTags={availableTags}

@@ -26,6 +26,12 @@ function formatSegment(segment: string) {
     .replace(/\b\w/g, (char) => char.toUpperCase())
 }
 
+const crumbClassName = 'block max-w-64 truncate xl:max-w-md'
+
+function crumbTitle(label: React.ReactNode) {
+  return typeof label === 'string' ? label : undefined
+}
+
 export function AppBreadcrumb({
   homeLabel = 'Home',
   homeHref = '/',
@@ -72,12 +78,22 @@ export function AppBreadcrumb({
 
         {crumbs.map((crumb, index) => (
           <React.Fragment key={crumb.href}>
-            <BreadcrumbItem>
+            {/* Course names can be very long, so a crumb is cut to one line; hovering shows it
+                whole. */}
+            <BreadcrumbItem className="min-w-0">
               {crumb.isLast ? (
-                <BreadcrumbPage>{crumb.label}</BreadcrumbPage>
+                <BreadcrumbPage className={crumbClassName} title={crumbTitle(crumb.label)}>
+                  {crumb.label}
+                </BreadcrumbPage>
               ) : (
                 <BreadcrumbLink asChild>
-                  <Link href={crumb.href}>{crumb.label}</Link>
+                  <Link
+                    className={crumbClassName}
+                    href={crumb.href}
+                    title={crumbTitle(crumb.label)}
+                  >
+                    {crumb.label}
+                  </Link>
                 </BreadcrumbLink>
               )}
             </BreadcrumbItem>

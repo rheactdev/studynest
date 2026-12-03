@@ -32,7 +32,15 @@ export function DailyWatchChart({ data }: DailyWatchChartProps) {
   const config: ChartConfig = Object.fromEntries(
     data.series.map((series, index) => [
       series.key,
-      { label: series.label, color: seriesColors[index % seriesColors.length] },
+      {
+        // Course names can be very long, so the legend and tooltip cut them to one line.
+        label: (
+          <span className="inline-block max-w-64 truncate align-bottom" title={series.label}>
+            {series.label}
+          </span>
+        ),
+        color: seriesColors[index % seriesColors.length],
+      },
     ]),
   )
 
